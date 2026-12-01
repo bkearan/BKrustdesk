@@ -36,6 +36,11 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Keep settings next to the program
+        run: |
+          git -C libs/hbb_common apply --ignore-whitespace --verbose ../../res/bk/portable-data.patch
+          grep -q portable_data_dir libs/hbb_common/src/config.rs
+
       - name: Set Swap Space
         uses: pierotofy/set-swap-space@49819abfb41bd9b44fb781159c033dba90353a7c # v1.0
         with:
