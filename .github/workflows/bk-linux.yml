@@ -169,8 +169,11 @@ jobs:
           ./build-apprun.sh x86_64
           sudo appimage-builder --skip-tests --recipe ./AppImageBuilder-x86_64.yml
           cmp AppDir/AppRun appimage-build/AppRun/v2.0.0/AppRun-Release-x86_64
-          mkdir -p ../SignOutput
-          mv ./*.AppImage "../SignOutput/BKRustdesk-${VERSION}-x86_64.AppImage"
+          # appimage-builder ran as root, so the AppImage is root-owned.
+          sudo mkdir -p ../SignOutput
+          sudo mv ./rustdesk-*.AppImage "../SignOutput/BKRustdesk-${VERSION}-x86_64.AppImage"
+          sudo chown -R "$(id -u):$(id -g)" ../SignOutput
+          chmod +x ../SignOutput/*.AppImage
           sha256sum ../SignOutput/*.AppImage
 
       - name: Upload AppImage
