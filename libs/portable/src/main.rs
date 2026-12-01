@@ -247,6 +247,10 @@ fn execute(path: PathBuf, args: Vec<String>, _ui: bool) {
     }
 
     cmd.env(APPNAME_RUNTIME_ENV_KEY, exe_name);
+    // BKRustdesk: the app keeps its settings next to this launcher.
+    if let Some(launcher_dir) = exe.parent() {
+        cmd.env("BK_LAUNCHER_DIR", launcher_dir);
+    }
     if use_null_stdio() {
         cmd.stdin(Stdio::null())
             .stdout(Stdio::null())
