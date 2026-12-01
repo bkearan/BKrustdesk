@@ -2515,6 +2515,25 @@ fn apply_bk_settings() {
         .write()
         .unwrap()
         .insert("conn-type".to_owned(), "outgoing".to_owned());
+    // AppImage: keep caches and app data with the rest of the saved files, not in
+    // ~/.cache and ~/.local/share. Once, and early, since setting env is not thread safe.
+    #[cfg(target_os = "linux")]
+    {
+        static XDG_ONCE: std::sync::Once = std::sync::Once::new();
+        XDG_ONCE.call_once(|| {
+            if let Some(base) = config::Config::portable_dir() {
+                for (var, sub) in [
+                    ("XDG_CACHE_HOME", "cache"),
+                    ("XDG_DATA_HOME", "data"),
+                    ("XDG_STATE_HOME", "state"),
+                ] {
+                    let dir = base.join(sub);
+                    std::fs::create_dir_all(&dir).ok();
+                    std::env::set_var(var, &dir);
+                }
+            }
+        });
+    }
     let mut settings = config::OVERWRITE_SETTINGS.write().unwrap();
     settings.insert(
         "custom-rendezvous-server".to_owned(),

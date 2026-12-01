@@ -1038,6 +1038,15 @@ pub fn video_save_directory(root: bool) -> String {
         }
     }
 
+    // BKRustdesk: recordings go with the rest of the saved files.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    if let Some(base) = Config::portable_dir() {
+        let dir = try_create(&base.join("recordings"));
+        if !dir.is_empty() {
+            return dir;
+        }
+    }
+
     if let Some(user) = directories_next::UserDirs::new() {
         if let Some(video_dir) = user.video_dir() {
             let dir = try_create(&video_dir.join(&appname));

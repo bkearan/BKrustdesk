@@ -37,6 +37,13 @@ fn app_dir_name(exe: &str) -> String {
         .unwrap_or_else(|| APP_PREFIX.to_owned())
 }
 
+// BKRustdesk: <launcher folder>/BKRustdesk-data/windows holds the unpacked program
+// (app), settings (config), logs (log) and recordings, so nothing is left on the PC.
+fn portable_root() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    Some(exe.parent()?.join("BKRustdesk-data").join("windows"))
+}
+
 fn is_timestamp_matches(dir: &Path, ts: &mut u64) -> bool {
     let Ok(app_metadata) = std::str::from_utf8(APP_METADATA) else {
         return true;
@@ -247,9 +254,9 @@ fn execute(path: PathBuf, args: Vec<String>, _ui: bool) {
     }
 
     cmd.env(APPNAME_RUNTIME_ENV_KEY, exe_name);
-    // BKRustdesk: the app keeps its settings next to this launcher.
-    if let Some(launcher_dir) = exe.parent() {
-        cmd.env("BK_LAUNCHER_DIR", launcher_dir);
+    // BKRustdesk: the app keeps everything it saves next to this launcher.
+    if let Some(root) = portable_root() {
+        cmd.env("BK_PORTABLE_DIR", root);
     }
     if use_null_stdio() {
         cmd.stdin(Stdio::null())
@@ -302,9 +309,11 @@ fn main() -> Result<(), String> {
 
     let mut ui = false;
     let reader = BinaryReader::new()?;
+    // BKRustdesk: unpack next to this launcher instead of %LOCALAPPDATA%.
+    let app_dir = portable_root().map(|root| root.join("app"));
     if let Some(exe) = setup(
         reader,
-        None,
+        app_dir,
         click_setup || args.contains(&"--silent-install".to_owned()),
         &args,
         &mut ui,

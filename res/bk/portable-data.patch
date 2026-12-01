@@ -1,40 +1,44 @@
 diff --git a/src/config.rs b/src/config.rs
-index 9ee5cac..d5638f9 100644
+index 9ee5cac..364668e 100644
 --- a/src/config.rs
 +++ b/src/config.rs
-@@ -916,7 +916,26 @@ impl Config {
+@@ -916,7 +916,30 @@ impl Config {
          }
      }
  
-+    /// BKRustdesk: keep settings and logs next to the program (thumb drive).
-+    /// Windows: the portable launcher sets BK_LAUNCHER_DIR. Linux: the AppImage
-+    /// runtime sets APPIMAGE to the path of the .AppImage file.
++    /// BKRustdesk: root folder for everything the app saves, next to the program
++    /// (<program folder>/BKRustdesk-data/windows or /linux), so it can live on a
++    /// thumb drive. Windows: the portable launcher sets BK_PORTABLE_DIR. Linux:
++    /// the AppImage runtime sets APPIMAGE to the path of the .AppImage file.
 +    #[cfg(not(any(target_os = "android", target_os = "ios")))]
-+    fn portable_data_dir() -> Option<PathBuf> {
++    pub fn portable_dir() -> Option<PathBuf> {
 +        #[cfg(windows)]
-+        let dir = std::env::var_os("BK_LAUNCHER_DIR").map(PathBuf::from);
++        let dir = std::env::var_os("BK_PORTABLE_DIR").map(PathBuf::from);
 +        #[cfg(not(windows))]
-+        let dir = std::env::var_os("APPIMAGE")
-+            .and_then(|p| PathBuf::from(p).parent().map(|d| d.to_path_buf()));
++        let dir = std::env::var_os("APPIMAGE").and_then(|p| {
++            PathBuf::from(p)
++                .parent()
++                .map(|d| d.join("BKRustdesk-data").join("linux"))
++        });
 +        dir.filter(|d| d.is_absolute())
-+            .map(|d| d.join("BKRustdesk-data"))
 +    }
 +
      pub fn path<P: AsRef<Path>>(p: P) -> PathBuf {
 +        #[cfg(not(any(target_os = "android", target_os = "ios")))]
-+        if let Some(mut path) = Self::portable_data_dir() {
++        if let Some(mut path) = Self::portable_dir() {
++            path.push("config");
 +            path.push(p);
 +            return path;
 +        }
          #[cfg(any(target_os = "android", target_os = "ios"))]
          {
              let mut path: PathBuf = APP_DIR.read().unwrap().clone().into();
-@@ -949,6 +968,12 @@ impl Config {
+@@ -949,6 +972,12 @@ impl Config {
      /// See [`Self::get_home()`] for security considerations regarding `$HOME` usage.
      #[allow(unreachable_code)]
      pub fn log_path() -> PathBuf {
 +        #[cfg(not(any(target_os = "android", target_os = "ios")))]
-+        if let Some(mut path) = Self::portable_data_dir() {
++        if let Some(mut path) = Self::portable_dir() {
 +            path.push("log");
 +            std::fs::create_dir_all(&path).ok();
 +            return path;
