@@ -2506,7 +2506,29 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// BKRustdesk build: controller only, locked to your.server.example.
+fn apply_bk_settings() {
+    // Own app name keeps config and IPC pipes apart from an installed RustDesk.
+    *config::APP_NAME.write().unwrap() = "BKRustdesk".to_owned();
+    // No rendezvous registration, direct access or LAN discovery.
+    config::HARD_SETTINGS
+        .write()
+        .unwrap()
+        .insert("conn-type".to_owned(), "outgoing".to_owned());
+    let mut settings = config::OVERWRITE_SETTINGS.write().unwrap();
+    settings.insert(
+        "custom-rendezvous-server".to_owned(),
+        "your.server.example".to_owned(),
+    );
+    settings.insert(
+        "key".to_owned(),
+        "YOUR_PUBLIC_KEY".to_owned(),
+    );
+}
+
 pub fn load_custom_client() {
+    // Must run before the early returns below.
+    apply_bk_settings();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
