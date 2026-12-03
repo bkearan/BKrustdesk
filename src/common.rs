@@ -2506,7 +2506,7 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
-/// BKRustdesk build: controller only, locked to your.server.example.
+/// BKRustdesk build: controller only, locked to the server set at build time.
 fn apply_bk_settings() {
     // Own app name keeps config and IPC pipes apart from an installed RustDesk.
     *config::APP_NAME.write().unwrap() = "BKRustdesk".to_owned();
@@ -2534,15 +2534,17 @@ fn apply_bk_settings() {
             }
         });
     }
-    let mut settings = config::OVERWRITE_SETTINGS.write().unwrap();
-    settings.insert(
-        "custom-rendezvous-server".to_owned(),
-        "your.server.example".to_owned(),
-    );
-    settings.insert(
-        "key".to_owned(),
-        "YOUR_PUBLIC_KEY".to_owned(),
-    );
+    // Server and key come from build-time env (GitHub secrets), so the public source
+    // carries neither. Without them the user enters an ID server in the settings.
+    let server = option_env!("BK_RENDEZVOUS_SERVER").unwrap_or_default();
+    let key = option_env!("BK_RS_KEY").unwrap_or_default();
+    if !server.is_empty() {
+        let mut settings = config::OVERWRITE_SETTINGS.write().unwrap();
+        settings.insert("custom-rendezvous-server".to_owned(), server.to_owned());
+        if !key.is_empty() {
+            settings.insert("key".to_owned(), key.to_owned());
+        }
+    }
 }
 
 pub fn load_custom_client() {
