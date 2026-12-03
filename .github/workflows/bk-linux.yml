@@ -86,12 +86,17 @@ jobs:
 
       - name: Build in Ubuntu 18.04 container
         uses: rustdesk-org/run-on-arch-action@d3fcfbb632b84cf7f6bc772bfaaa2c2f4f8789a8
+        env:
+          BK_RENDEZVOUS_SERVER: ${{ secrets.BK_RENDEZVOUS_SERVER }}
+          BK_RS_KEY: ${{ secrets.BK_RS_KEY }}
         with:
           arch: x86_64
           distro: ubuntu18.04
           dockerRunArgs: |
             --volume "${PWD}:/workspace"
             --volume "/opt/artifacts:/opt/artifacts"
+            --env BK_RENDEZVOUS_SERVER
+            --env BK_RS_KEY
           shell: /bin/bash
           install: |
             apt-get update -y
